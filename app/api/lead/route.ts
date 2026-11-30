@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
-import { buildQuote, brDate, endOfDayBR, getPromo, isFreeShipping } from "@/lib/pricing";
+import { buildQuote, brDate, endOfDayBR, isFreeShipping } from "@/lib/pricing";
 import { normalizePhone } from "@/lib/whatsapp";
 import { CONFIG } from "@/lib/config";
 
@@ -16,7 +16,6 @@ export async function POST(req: Request) {
 
   const { id, patch = {}, wantQuote = false, bf = false } = body;
   const now = new Date();
-  const promo = getPromo(now);
 
   const row: Record<string, unknown> = { updated_at: now.toISOString() };
 
@@ -48,16 +47,13 @@ export async function POST(req: Request) {
 
   if (wantQuote && size && qty) {
     const city = (row.city ?? current?.city) as string | undefined;
-    const q = buildQuote({ size, qty, bf: !!bf, promo, freeShipping: isFreeShipping(city) });
+    const q = buildQuote({ size, qty, bf: !!bf, freeShipping: isFreeShipping(city) });
     if (q.ok) {
       row.table_value = q.table;
       row.full_price = q.fullPrice;
       row.today_price = q.todayPrice;
       row.bf_offer = q.bf;
-      if (q.bf && promo.deadline) {
-        const { y, m } = brDate(now);
-        row.offer_expires_at = endOfDayBR(y, m, promo.deadline).toISOString();
-      } else if (!current?.offer_expires_at) {
+      if (!current?.offer_expires_at) {
         const { y, m, d } = brDate(now);
         row.offer_expires_at = endOfDayBR(y, m, d).toISOString();
       }
@@ -99,7 +95,6 @@ export async function GET(req: Request) {
       size: data.size,
       qty: data.qty,
       bf: !!data.bf_offer,
-      promo: getPromo(now),
       freeShipping: isFreeShipping(data.city),
     });
     const todayActive = !!data.offer_expires_at && new Date(data.offer_expires_at) > now;

@@ -7,7 +7,7 @@ import { waLink } from "@/lib/whatsapp";
 import { greeting, S } from "@/lib/script";
 import type { Line } from "@/lib/script";
 
-type Step = "idle" | "name" | "phone" | "size" | "qty" | "cep" | "accept" | "bf" | "confirm";
+type Step = "idle" | "name" | "phone" | "size" | "qty" | "cep" | "accept" | "bf" | "bf2" | "confirm";
 type Msg = { id: number; from: "bot" | "user"; text: string };
 type Quote = {
   ok: true;
@@ -22,7 +22,7 @@ type Quote = {
   todayActive: boolean;
   bf: boolean;
   bfEligible: boolean;
-  promoDay: number | null;
+  offer: { price: number; delivered: number; billed: number } | null;
 };
 type QuoteResp = Quote | { ok: false; reason: "min" | "custom" };
 type Data = { name?: string; phone?: string; size?: string; qty?: number; cep?: string; city?: string; uf?: string };
@@ -292,9 +292,8 @@ export default function Chat() {
     if (q.bf) {
       lines = [
         {
-          text: `Ficou ${brl(q.todayPrice)} pelas ${q.deliveredQty} unidades (${q.billedQty} + ${q.deliveredQty - q.billedQty} de brinde), com frete grátis${where}.`,
+          text: `Ficou ${brl(q.todayPrice)} pelas ${q.deliveredQty} unidades (${q.billedQty} + ${q.deliveredQty - q.billedQty} extras), com frete grátis${where}.`,
         },
-        { text: `Promoção de Black Friday válida até dia ${q.promoDay} de novembro.` },
       ];
     } else if (q.todayActive) {
       lines = [
@@ -316,9 +315,10 @@ export default function Chat() {
     setStep("idle");
     push("user", "Aceito");
     const q = quoteRef.current!;
-    if (q.bfEligible && !q.bf && !offered.current) {
+    if (q.offer && !q.bf && !offered.current) {
       offered.current = true;
-      await say(S.bfOffer(first(), q.promoDay));
+      const cur = q.todayActive ? q.todayPrice : q.fullPrice;
+      await say(S.bundleOffer(first(), q.qty, q.offer, cur));
       setStep("bf");
       return;
     }
@@ -334,9 +334,23 @@ export default function Chat() {
     await showQuote(q);
   }
 
+  // 1ª recusa: uma segunda tentativa com a comparação por etiqueta. 2ª recusa: fluxo normal.
   async function keepOriginal() {
     setStep("idle");
     push("user", "Seguir com meu pedido original");
+    const q = quoteRef.current!;
+    if (q.offer) {
+      const cur = q.todayActive ? q.todayPrice : q.fullPrice;
+      await say(S.bundlePush(first(), q.qty, q.offer, cur));
+      setStep("bf2");
+      return;
+    }
+    await finish(q);
+  }
+
+  async function declineFinal() {
+    setStep("idle");
+    push("user", "Não, seguir com o original");
     await finish(quoteRef.current!);
   }
 
@@ -347,7 +361,7 @@ export default function Chat() {
       `Olá! Sou ${data.current.name} e fiz um orçamento pelo atendimento online.`,
       ``,
       `Etiqueta: ${q.size} cm`,
-      `Quantidade: ${q.deliveredQty} un${q.bf ? ` (${q.billedQty} + ${q.deliveredQty - q.billedQty} de brinde, Black Friday)` : ""}`,
+      `Quantidade: ${q.deliveredQty} un${q.bf ? ` (${q.billedQty} + ${q.deliveredQty - q.billedQty} extras, condição especial)` : ""}`,
       data.current.city ? `Cidade: ${data.current.city}${data.current.uf ? "/" + data.current.uf : ""} (CEP ${data.current.cep})` : `CEP: ${data.current.cep}`,
       `Valor: ${brl(price)} (${q.shipping === 0 ? "frete grátis" : "frete incluso"})`,
       s.utm_campaign ? `Origem: ${s.utm_campaign}` : "",
@@ -516,6 +530,13 @@ export default function Chat() {
           <>
             <button className="cta" onClick={recalc}>Recalcular valor</button>
             <button className="link" onClick={keepOriginal}>Seguir com meu pedido original</button>
+          </>
+        )}
+
+        {step === "bf2" && (
+          <>
+            <button className="cta" onClick={recalc}>Quero essa condição</button>
+            <button className="link" onClick={declineFinal}>Não, seguir com o original</button>
           </>
         )}
 

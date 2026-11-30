@@ -9,6 +9,7 @@ export const greeting = (d = new Date()) => {
 };
 
 const A = CONFIG.assistantName;
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export const S = {
   intro: (g: string): Line[] => [
@@ -34,13 +35,26 @@ export const S = {
   ],
   askCep: (): Line[] => [{ text: "Me passe seu CEP para ver se está dentro do raio de frete grátis, por favor.", audio: "" }],
   calc: (): Line[] => [{ text: "Só um minutinho que eu vou calcular...", audio: "" }],
-  bfOffer: (n: string, day: number | null): Line[] => [
-    { text: `Antes de fechar, ${n}: a gente está com a promoção de Black Friday${day ? `, válida até dia ${day} de novembro` : ""}.`, audio: "" },
-    {
-      text: `Você leva ${CONFIG.bf.billedQty} unidades + ${CONFIG.bf.bonusQty} de brinde, com frete grátis, e paga só o valor das ${CONFIG.bf.billedQty}.`,
-      audio: "",
-    },
-  ],
+  bundleOffer: (n: string, qty: number, o: { price: number; delivered: number; billed: number }, cur: number): Line[] => {
+    const diff = Math.round((o.price - cur) * 100) / 100;
+    const how =
+      diff <= 0.01
+        ? `pelo mesmo valor, ${brl(o.price)}`
+        : `por apenas ${brl(diff)} a mais (${brl(o.price)} no total)`;
+    return [
+      { text: `Antes de fechar, ${n}: tenho uma condição especial pro seu pedido.`, audio: "" },
+      { text: `Em vez de ${qty} unidades, você leva ${o.delivered}, com frete grátis, ${how}.`, audio: "" },
+    ];
+  },
+  bundlePush: (n: string, qty: number, o: { price: number; delivered: number }, cur: number): Line[] => {
+    const u0 = cur / qty;
+    const u1 = o.price / o.delivered;
+    const pct = Math.round((1 - u1 / u0) * 100);
+    return [
+      { text: `Só pra você ver a diferença, ${n}: no pedido atual cada etiqueta sai por ${brl(u0)}. Nessa condição sai por ${brl(u1)}.`, audio: "" },
+      { text: pct > 0 ? `Cada etiqueta fica ${pct}% mais barata, e você não paga frete. Quer garantir?` : "Você leva mais etiquetas e não paga frete. Quer garantir?", audio: "" },
+    ];
+  },
   recalc: (): Line[] => [{ text: "Só um instante, vou recalcular...", audio: "" }],
   finish: (n: string): Line[] => [
     { text: `Fechado, ${n}! Seu orçamento está pronto. Toque no botão abaixo para confirmar e enviar a arte no WhatsApp.`, audio: "" },

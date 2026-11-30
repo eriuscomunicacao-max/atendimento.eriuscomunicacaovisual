@@ -18,15 +18,6 @@ export function endOfDayBR(y: number, m: number, d: number) {
   return new Date(`${y}-${pad(m)}-${pad(d)}T23:59:59-03:00`);
 }
 
-export type Promo = { active: boolean; deadline: number | null; year: number };
-
-export function getPromo(now = new Date()): Promo {
-  const { y, m, d } = brDate(now);
-  if (m !== CONFIG.promo.month) return { active: false, deadline: null, year: y };
-  const deadline = CONFIG.promo.deadlines.find((x) => x >= d) ?? null;
-  return { active: deadline !== null, deadline, year: y };
-}
-
 const normText = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
@@ -53,41 +44,51 @@ export type QuoteOk = {
   todayPrice: number;
   bf: boolean;
   bfEligible: boolean;
-  promoDay: number | null;
+  // Prévia do upsell (só quando elegível e ainda não aplicado)
+  offer: { price: number; delivered: number; billed: number } | null;
 };
 export type QuoteErr = { ok: false; reason: "min" | "custom" };
 export type QuoteResult = QuoteOk | QuoteErr;
 
+// Preço do upsell = preço do pedido normal + extra fixo (sempre rende mais que o pedido original).
+function bundlePrice(normalPrice: number): number {
+  return money(normalPrice + CONFIG.bundle.extra);
+}
+
 // ÚNICA função de cálculo do sistema (roda só no servidor).
-export function buildQuote(a: { size: string; qty: number; bf: boolean; promo: Promo; freeShipping?: boolean }): QuoteResult {
+export function buildQuote(a: { size: string; qty: number; bf: boolean; freeShipping?: boolean }): QuoteResult {
   let qty = Number(a.qty);
   if (!Number.isFinite(qty) || qty < CONFIG.minQty) return { ok: false, reason: "min" };
   qty = Math.ceil(qty / CONFIG.qtyStep) * CONFIG.qtyStep;
   if (qty > CONFIG.maxQty) return { ok: false, reason: "custom" };
 
-  const bfEligible = a.promo.active && qty >= CONFIG.bf.min && qty <= CONFIG.bf.max;
+  const B = CONFIG.bundle;
+  const bfEligible = B.enabled && qty >= B.min && qty <= B.max;
   const useBf = a.bf && bfEligible;
 
-  const billedQty = useBf ? CONFIG.bf.billedQty : qty;
-  const table = tableValue(a.size, billedQty);
+  const table = tableValue(a.size, qty);
   if (table === null) return { ok: false, reason: "custom" };
 
-  const shipping = useBf || a.freeShipping ? 0 : CONFIG.shipping;
-  const todayPrice = money(table + shipping);
+  const normalShipping = a.freeShipping ? 0 : CONFIG.shipping;
+  const normalToday = money(table + normalShipping);
+  const bp = bfEligible ? bundlePrice(normalToday) : null;
+
+  const shipping = useBf ? 0 : normalShipping;
+  const todayPrice = useBf ? (bp as number) : normalToday;
   const fullPrice = useBf ? todayPrice : money(table + shipping + CONFIG.fullPriceExtra);
 
   return {
     ok: true,
     size: a.size,
     qty,
-    billedQty,
-    deliveredQty: useBf ? CONFIG.bf.billedQty + CONFIG.bf.bonusQty : qty,
+    billedQty: qty,
+    deliveredQty: useBf ? B.deliveredQty : qty,
     table,
     shipping,
     fullPrice,
     todayPrice,
     bf: useBf,
     bfEligible,
-    promoDay: a.promo.deadline,
+    offer: bp === null || useBf ? null : { price: bp, delivered: B.deliveredQty, billed: qty },
   };
 }
