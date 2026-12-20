@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const sha = (v: string) => createHash("sha256").update(v.trim().toLowerCase()).digest("hex");
 
 export async function POST(req: Request) {
-  const pixel = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  const pixel = process.env.NEXT_PUBLIC_META_PIXEL_ID || "2196104277799468";
   const token = process.env.META_CAPI_TOKEN;
   if (!pixel || !token) return NextResponse.json({ ok: false });
 
