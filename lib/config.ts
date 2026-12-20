@@ -19,7 +19,8 @@ export const CONFIG = {
 
   // Upsell (condição especial): quem pede de min a max leva deliveredQty unidades por (preço do pedido + extra).
   // Ex.: 200 un por R$ 80 -> 300 un por R$ 115. Sem data: vale sempre. Para desligar, enabled: false.
-  bundle: { enabled: true, min: 150, max: 299, deliveredQty: 300, extra: 35 },
+  // bonusQty: unidades grátis por fechar hoje (já incluídas em deliveredQty). Ex.: 300 pagas + 50 bônus = 350.
+  bundle: { enabled: true, min: 150, max: 299, deliveredQty: 350, bonusQty: 50, extra: 35 },
 
   timezone: "America/Sao_Paulo",
 };
