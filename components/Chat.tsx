@@ -540,7 +540,7 @@ export default function Chat() {
         {step === "bf" && (
           <>
             <button className="cta green" onClick={recalc}>Aceito</button>
-            <button className="link faint" onClick={keepOriginal}>Seguir com meu pedido original</button>
+            <button className="link faint" onClick={keepOriginal}>Seguir com meu pedido original</button> 
           </>
         )}
 
