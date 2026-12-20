@@ -13,7 +13,7 @@ export const viewport: Viewport = {
   themeColor: "#0b1220",
 };
 
-const PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+const PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID || "2196104277799468";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
