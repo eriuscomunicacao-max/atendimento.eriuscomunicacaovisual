@@ -292,7 +292,7 @@ export default function Chat() {
     if (q.bf) {
       lines = [
         {
-          text: `Ficou ${brl(q.todayPrice)} pelas ${q.deliveredQty} unidades (${q.billedQty} + ${q.deliveredQty - q.billedQty} extras), com frete grátis${where}.`,
+          text: `Ficou ${brl(q.todayPrice)} pelas ${q.deliveredQty} unidades${q.bf && CONFIG.bundle.bonusQty > 0 ? ` (${q.deliveredQty - CONFIG.bundle.bonusQty} + ${CONFIG.bundle.bonusQty} de bônus)` : ""}, com frete grátis${where}.`,
         },
       ];
     } else if (q.todayActive) {
@@ -327,7 +327,7 @@ export default function Chat() {
 
   async function recalc() {
     setStep("idle");
-    push("user", "Recalcular valor");
+    push("user", "Aceito");
     const [resp] = await Promise.all([saveLead({ size: data.current.size, qty: data.current.qty }, { wantQuote: true, bf: true }), say(S.recalc()), wait(3500)]);
     const q = resp.quote;
     if (!q || !q.ok) return customWhatsApp();
@@ -361,7 +361,7 @@ export default function Chat() {
       `Olá! Sou ${data.current.name} e fiz um orçamento pelo atendimento online.`,
       ``,
       `Etiqueta: ${q.size} cm`,
-      `Quantidade: ${q.deliveredQty} un${q.bf ? ` (${q.billedQty} + ${q.deliveredQty - q.billedQty} extras, condição especial)` : ""}`,
+      `Quantidade: ${q.deliveredQty} un${q.bf && CONFIG.bundle.bonusQty > 0 ? ` (${q.deliveredQty - CONFIG.bundle.bonusQty} + ${CONFIG.bundle.bonusQty} de bônus)` : ""}`,
       data.current.city ? `Cidade: ${data.current.city}${data.current.uf ? "/" + data.current.uf : ""} (CEP ${data.current.cep})` : `CEP: ${data.current.cep}`,
       `Valor: ${brl(price)} (${q.shipping === 0 ? "frete grátis" : "frete incluso"})`,
       s.utm_campaign ? `Origem: ${s.utm_campaign}` : "",
@@ -409,6 +409,17 @@ export default function Chat() {
     }
     saveLead({ status: "whatsapp" });
     window.location.href = p.url;
+  }
+
+  // "Outro tamanho / não sei": vai direto para o WhatsApp, sem passar pelo resto do chat.
+  function otherSizeWhatsApp() {
+    track("Contact");
+    saveLead({ status: "whatsapp" });
+    const n = data.current.name;
+    window.location.href = waLink(
+      CONFIG.whatsapp,
+      `Olá! ${n ? `Sou ${n}. ` : ""}Preciso de etiquetas em outro tamanho (ou ainda não sei qual) e gostaria de um orçamento.`
+    );
   }
 
   function directWhatsApp() {
@@ -495,7 +506,7 @@ export default function Chat() {
             {CONFIG.sizes.map((s) => (
               <button key={s} className="chip" onClick={() => pickSize(s)}>{s}</button>
             ))}
-            <button className="chip wide" onClick={() => { push("user", "Outro tamanho / não sei"); customWhatsApp(); }}>
+            <button className="chip wide lime" onClick={otherSizeWhatsApp}>
               Outro tamanho / não sei
             </button>
           </div>
@@ -528,15 +539,15 @@ export default function Chat() {
 
         {step === "bf" && (
           <>
-            <button className="cta" onClick={recalc}>Recalcular valor</button>
-            <button className="link" onClick={keepOriginal}>Seguir com meu pedido original</button>
+            <button className="cta green" onClick={recalc}>Aceito</button>
+            <button className="link faint" onClick={keepOriginal}>Seguir com meu pedido original</button>
           </>
         )}
 
         {step === "bf2" && (
           <>
-            <button className="cta" onClick={recalc}>Quero essa condição</button>
-            <button className="link" onClick={declineFinal}>Não, seguir com o original</button>
+            <button className="cta green" onClick={recalc}>Aceito</button>
+            <button className="link faint" onClick={declineFinal}>Não, seguir com o original</button>
           </>
         )}
 
