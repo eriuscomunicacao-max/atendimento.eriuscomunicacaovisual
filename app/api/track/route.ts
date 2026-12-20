@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true }); 
   } catch {
     return NextResponse.json({ ok: false });
   }
