@@ -298,8 +298,7 @@ export default function Chat() {
     } else if (q.todayActive) {
       lines = [
         ...freeNote,
-        { text: `${first()}, seu orçamento ficaria ${brl(q.fullPrice)}, mas se a gente fechar hoje eu consigo por ${brl(q.todayPrice)}.` },
-        { text: `São ${q.qty} etiquetas ${q.size} cm, ${freteTxt}${where}.` },
+        { text: `${first()}, seu orçamento ficaria ${brl(q.fullPrice)}, mas se a gente fechar hoje eu consigo por ${brl(q.todayPrice)}, ${freteTxt}${where}.` },
       ];
     } else {
       lines = [
@@ -540,7 +539,7 @@ export default function Chat() {
         {step === "bf" && (
           <>
             <button className="cta green" onClick={recalc}>Aceito</button>
-            <button className="link faint" onClick={keepOriginal}>Seguir com meu pedido original</button> 
+            <button className="link faint" onClick={keepOriginal}>Seguir com meu pedido original</button>
           </>
         )}
 
