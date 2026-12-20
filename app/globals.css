@@ -91,6 +91,8 @@ input { font: inherit; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { background: #16213a; color: #e8eefc; padding: 12px 8px; border-radius: 12px; font-weight: 600; }
 .chip.wide { grid-column: 1 / -1; background: transparent; border: 1px dashed #2c3e66; color: #a9b7d6; font-weight: 500; }
+.chip.lime { background: #a3e635; color: #0b1220; border: 0; font-weight: 700; box-shadow: 0 8px 24px rgba(163, 230, 53, 0.28); }
+.link.faint { opacity: 0.4; font-size: 12px; }
 .link { background: none; color: #8ea2cf; font-size: 13px; text-decoration: underline; padding: 4px; }
 .consent { color: #8ea2cf; font-size: 12px; }
 .err { color: #fca5a5; font-size: 13px; }
