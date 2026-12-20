@@ -37,7 +37,7 @@ function Avatar({ big = false, pulse = false }: { big?: boolean; pulse?: boolean
   return (
     <div className={`avatar${big ? " big" : ""}${pulse ? " pulse" : ""}`}>
       {ok ? (
-        <img src="/ana.png" alt={CONFIG.assistantName} onError={() => setOk(false)} />
+        <img src="https://lgakyesfqnrxouwizjal.supabase.co/storage/v1/object/public/ana/ana.png" alt={CONFIG.assistantName} onError={() => setOk(false)} />
       ) : (
         CONFIG.assistantName[0]
       )}
