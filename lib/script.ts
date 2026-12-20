@@ -43,7 +43,7 @@ export const S = {
         : `por apenas ${brl(diff)} a mais (${brl(o.price)} no total)`;
     return [
       { text: `Antes de fechar, ${n}: tenho uma condição especial pro seu pedido.`, audio: "" },
-      { text: `Em vez de ${qty} unidades, você leva ${o.delivered}, com frete grátis, ${how}.`, audio: "" },
+      { text: CONFIG.bundle.bonusQty > 0 ? `Em vez de ${qty} unidades, você leva ${o.delivered - CONFIG.bundle.bonusQty} e ainda ganha +${CONFIG.bundle.bonusQty} de bônus por fechar hoje (${o.delivered} no total), com frete grátis, ${how}.` : `Em vez de ${qty} unidades, você leva ${o.delivered}, com frete grátis, ${how}.`, audio: "" },
     ];
   },
   bundlePush: (n: string, qty: number, o: { price: number; delivered: number }, cur: number): Line[] => {
