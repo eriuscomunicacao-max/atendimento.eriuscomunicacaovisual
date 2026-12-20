@@ -75,7 +75,10 @@ export function buildQuote(a: { size: string; qty: number; bf: boolean; freeShip
 
   const shipping = useBf ? 0 : normalShipping;
   const todayPrice = useBf ? (bp as number) : normalToday;
-  const fullPrice = useBf ? todayPrice : money(table + shipping + CONFIG.fullPriceExtra);
+  // Âncora: o valor cheio fica sempre claramente acima do valor real (hoje), em qualquer tamanho de pedido.
+  const base = table + shipping;
+  const anchor = Math.max(base + CONFIG.fullPriceExtra, base * (1 + CONFIG.fullPricePct));
+  const fullPrice = useBf ? todayPrice : Math.ceil(anchor / 10) * 10;
 
   return {
     ok: true,
